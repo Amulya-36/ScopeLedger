@@ -1,0 +1,4 @@
+agency:
+  signup-enabled: true
+jwt:
+  secret: "${JWT_SECRET:scopeledger-development-only-secret-replace-before-deploying}"

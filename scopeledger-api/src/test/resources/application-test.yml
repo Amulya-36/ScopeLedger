@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:scopeledger;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+jwt:
+  secret: scopeledger-test-only-secret-for-integration
+agency:
+  signup-enabled: true

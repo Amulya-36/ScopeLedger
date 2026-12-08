@@ -5,3 +5,6 @@ dist/
 .vscode/
 .env
 application-local.yml
+
+.maven-cache/
+.npm-cache/
