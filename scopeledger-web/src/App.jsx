@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
-import { ArrowRight, BriefcaseBusiness, ChartNoAxesColumn, FilePlus2, Layers3, LogOut, ReceiptText, Users } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, CircleCheck, FilePlus2, Layers3, LogOut, ReceiptText, Users } from 'lucide-react'
 import { api, clearSession, getSession, saveSession } from './api'
 import { ErrorNotice, Field, useAction } from './ui'
 import { AdminDashboard, InvoicesPage, ProjectIndex, ProjectMilestonesView, ClientPortalDashboard } from './Operations'
@@ -12,6 +12,12 @@ const adminLinks = [
   ['/admin/proposals', 'Proposals', FilePlus2],
   ['/admin/projects', 'Projects', BriefcaseBusiness],
   ['/admin/invoices', 'Invoices', ReceiptText],
+]
+const handoffSteps = [
+  ['Proposal', FilePlus2],
+  ['Client sign-off', CircleCheck],
+  ['Milestone', BriefcaseBusiness],
+  ['GST invoice', ReceiptText],
 ]
 const home = session => session?.role === 'AGENCY_ADMIN' ? '/admin/dashboard' : session?.role === 'CLIENT' ? '/portal/dashboard' : '/login'
 
@@ -31,17 +37,16 @@ function LoginPage({ session, onLogin }) {
       onLogin(data)
     })
   }
-  return <main className="login">
-    <section className="login-cover">
-      <Brand />
-      <div><p className="eyebrow">Client operations for IT agencies</p>
-        <h1>From first proposal to final payment.</h1>
-        <p>Manage scope, milestone delivery and GST invoices from one workspace.</p></div>
-      <div className="cover-lines" aria-hidden="true"><span /><span /><span /></div>
-    </section>
-    <section className="login-form">
-      <form className="login-card" onSubmit={submit}>
-        <h2>{signup ? 'Create an agency account' : 'Sign in to ScopeLedger'}</h2>
+  return <div className="login">
+    <header className="login-header">
+      <div className="topbar-inner max-w-6xl">
+        <Brand />
+        <span className="login-gst">Telangana GST · SAC 998314</span>
+      </div>
+    </header>
+    <main className="login-content">
+      <form className="login-card max-w-md" onSubmit={submit}>
+        <h1>{signup ? 'Create an agency account' : 'Sign in to ScopeLedger'}</h1>
         <p>{signup ? 'Set up your administrator account.' : 'Access your agency workspace or client portal.'}</p>
         <ErrorNotice error={action.error} />
         {signup && <Field label="Full name"><input name="fullName" autoComplete="name" required maxLength={255} /></Field>}
@@ -50,23 +55,37 @@ function LoginPage({ session, onLogin }) {
         <button className="button primary login-submit" disabled={action.busy}>{signup ? 'Create account' : 'Sign in'}<ArrowRight size={17} /></button>
         <button type="button" className="text-button" onClick={() => setSignup(!signup)}>{signup ? 'Back to sign in' : 'Create agency account'}</button>
       </form>
-    </section>
-  </main>
+      <ol className="handoff-strip" aria-label="Client workflow">
+        {handoffSteps.map(([label, Icon], index) => <li key={label}>
+          <span className="handoff-step"><Icon size={16} aria-hidden="true" />{label}</span>
+          {index < handoffSteps.length - 1 && <ChevronRight className="handoff-arrow" size={14} aria-hidden="true" />}
+        </li>)}
+      </ol>
+    </main>
+  </div>
 }
 
 function Workspace({ session, role, onLogout }) {
   if (session?.role !== role) return <Navigate to={home(session)} replace />
-  const links = role === 'AGENCY_ADMIN' ? adminLinks : [['/portal/dashboard', 'Overview', ChartNoAxesColumn]]
+  const agency = role === 'AGENCY_ADMIN'
+  const links = agency ? adminLinks : [['/portal/dashboard', 'Overview', ChartNoAxesColumn]]
   return <div className="workspace">
-    <aside className="sidebar">
-      <Link to={home(session)}><Brand /></Link>
-      <span className="eyebrow sidebar-label">{role === 'AGENCY_ADMIN' ? 'Agency workspace' : 'Client portal'}</span>
-      <nav aria-label="Workspace">{links.map(([url, title, Icon]) =>
-        <NavLink key={url} to={url}><Icon size={18} />{title}</NavLink>)}</nav>
-      <div className="sidebar-footer"><div className="avatar">{session.fullName.slice(0, 1).toUpperCase()}</div>
-        <span>{session.fullName}</span><button aria-label="Sign out" title="Sign out" className="icon-button" onClick={onLogout}><LogOut size={18} /></button></div>
-    </aside>
-    <main className="workspace-content"><Outlet /></main>
+    <header className="workspace-header">
+      <div className="topbar-inner workspace-topbar max-w-6xl">
+        <div className="workspace-identity">
+          <Link to={home(session)}><Brand /></Link>
+          <span className={`role-pill ${agency ? 'agency' : 'client'}`}>{agency ? 'Agency' : 'Client'}</span>
+        </div>
+        <nav className="workspace-nav" aria-label="Workspace">{links.map(([url, title, Icon]) =>
+          <NavLink key={url} to={url}><Icon size={17} aria-hidden="true" />{title}</NavLink>)}</nav>
+        <div className="workspace-account">
+          <div className="avatar" aria-hidden="true">{session.fullName.slice(0, 1).toUpperCase()}</div>
+          <span className="account-name">{session.fullName}</span>
+          <button aria-label="Sign out" title="Sign out" className="icon-button" onClick={onLogout}><LogOut size={18} /></button>
+        </div>
+      </div>
+    </header>
+    <main className="workspace-content max-w-6xl"><Outlet /></main>
   </div>
 }
 
