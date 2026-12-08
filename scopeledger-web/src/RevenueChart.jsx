@@ -8,13 +8,13 @@ const compact = new Intl.NumberFormat('en-IN', { notation: 'compact' })
 export default function RevenueChart({ series }) {
   return <ResponsiveContainer width="100%" height="100%">
     <BarChart data={series} margin={{ top: 12, right: 10, left: 8, bottom: 2 }}>
-      <CartesianGrid stroke="#e9eeea" vertical={false} />
+      <CartesianGrid stroke="#E7E5E4" vertical={false} />
       <XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} />
       <YAxis width={76} tickFormatter={compact.format} tickLine={false} axisLine={false} />
       <Tooltip formatter={inr} labelFormatter={monthLabel} />
       <Legend />
-      <Bar dataKey="revenue" name="Revenue" fill="#23765b" radius={[5, 5, 0, 0]} />
-      <Bar dataKey="pending" name="Pending" fill="#b4d9a9" radius={[5, 5, 0, 0]} />
+      <Bar dataKey="revenue" name="Revenue" fill="#C2410C" radius={[5, 5, 0, 0]} />
+      <Bar dataKey="pending" name="Pending" fill="#A8A29E" radius={[5, 5, 0, 0]} />
     </BarChart>
   </ResponsiveContainer>
 }

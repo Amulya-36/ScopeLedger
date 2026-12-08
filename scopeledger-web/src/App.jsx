@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
-import { ArrowRight, BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, CircleCheck, FilePlus2, Layers3, LogOut, ReceiptText, Users } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, ChartNoAxesColumn, CircleCheck, FilePlus2, Layers3, LogOut, ReceiptText, Users } from 'lucide-react'
 import { api, clearSession, getSession, saveSession } from './api'
 import { ErrorNotice, Field, useAction } from './ui'
 import { AdminDashboard, InvoicesPage, ProjectIndex, ProjectMilestonesView, ClientPortalDashboard } from './Operations'
@@ -14,10 +14,10 @@ const adminLinks = [
   ['/admin/invoices', 'Invoices', ReceiptText],
 ]
 const handoffSteps = [
-  ['Proposal', FilePlus2],
-  ['Client sign-off', CircleCheck],
-  ['Milestone', BriefcaseBusiness],
-  ['GST invoice', ReceiptText],
+  ['Proposal', 'AI draft', FilePlus2],
+  ['Client sign-off', 'Client portal', CircleCheck],
+  ['Milestone', 'Completion trigger', BriefcaseBusiness],
+  ['GST invoice', 'SL-YYYY-XXXX PDF', ReceiptText],
 ]
 const home = session => session?.role === 'AGENCY_ADMIN' ? '/admin/dashboard' : session?.role === 'CLIENT' ? '/portal/dashboard' : '/login'
 
@@ -28,6 +28,8 @@ function Brand() {
 function LoginPage({ session, onLogin }) {
   const action = useAction()
   const [signup, setSignup] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   if (session) return <Navigate to={home(session)} replace />
   function submit(event) {
     event.preventDefault()
@@ -37,30 +39,66 @@ function LoginPage({ session, onLogin }) {
       onLogin(data)
     })
   }
-  return <div className="login">
+  return <div>
     <header className="login-header">
       <div className="topbar-inner max-w-6xl">
         <Brand />
-        <span className="login-gst">Telangana GST · SAC 998314</span>
+        <span className="login-gst">India GST · SAC 998314</span>
       </div>
     </header>
-    <main className="login-content">
-      <form className="login-card max-w-md" onSubmit={submit}>
-        <h1>{signup ? 'Create an agency account' : 'Sign in to ScopeLedger'}</h1>
+    <main className="login-content max-w-6xl gap-8 py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
+      <section className="login-ledger lg:col-span-7" aria-labelledby="handoff-title">
+        <div>
+          <h1 id="handoff-title">From proposal to invoice</h1>
+          <p className="login-subtitle">Draft, approve, deliver, and bill in one flow.</p>
+        </div>
+        <ol className="handoff-ledger" aria-label="Client workflow">
+          {handoffSteps.map(([label, note, Icon], index) => <li className="whitespace-nowrap" key={label}>
+            <span className="handoff-number">{String(index + 1).padStart(2, '0')}</span>
+            <span>{label}</span>
+            <span className="handoff-note">{note}</span>
+            <Icon size={17} aria-hidden="true" />
+          </li>)}
+        </ol>
+        <ul className="gst-rules" aria-label="GST rules">
+          <li className="whitespace-nowrap">State 36 → CGST + SGST</li>
+          <li className="whitespace-nowrap">Other states → IGST</li>
+        </ul>
+        <section className="login-example" aria-labelledby="invoice-example-title">
+          <div className="example-heading">
+            <h2 id="invoice-example-title">Example · State 36</h2>
+            <span>SL-2026-0001</span>
+          </div>
+          <dl className="example-amounts">
+            <dt>Subtotal</dt><dd>INR 1,00,000.00</dd>
+            <dt>GST</dt><dd>CGST 9% + SGST 9%</dd>
+            <dt>Total</dt><dd>INR 1,18,000.00</dd>
+          </dl>
+        </section>
+      </section>
+      <form className="login-card lg:col-span-5" onSubmit={submit}>
+        <h2>{signup ? 'Create an agency account' : 'Sign in to ScopeLedger'}</h2>
         <p>{signup ? 'Set up your administrator account.' : 'Access your agency workspace or client portal.'}</p>
         <ErrorNotice error={action.error} />
         {signup && <Field label="Full name"><input name="fullName" autoComplete="name" required maxLength={255} /></Field>}
-        <Field label="Email address"><input name="email" type="email" autoComplete="username" required placeholder="you@company.com" /></Field>
-        <Field label="Password"><input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 8 : undefined} maxLength={72} /></Field>
+        <Field label="Email address"><input name="email" type="email" autoComplete="username" required placeholder="you@company.com" value={email} onChange={event => setEmail(event.target.value)} /></Field>
+        <Field label="Password"><input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 8 : undefined} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} /></Field>
         <button className="button primary login-submit" disabled={action.busy}>{signup ? 'Create account' : 'Sign in'}<ArrowRight size={17} /></button>
+        {import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true' && !signup && (
+          <div className="actions" role="group" aria-label="Fill demo credentials">
+            {[
+              ['Agency Admin', 'admin@scopeledger.test'],
+              ['Client (Telangana)', 'telangana@scopeledger.test'],
+            ].map(([label, demoEmail]) => (
+              <button key={demoEmail} type="button" className="button secondary" onClick={() => {
+                setEmail(demoEmail)
+                setPassword('ScopeDemo2026!')
+              }}>{label}</button>
+            ))}
+          </div>
+        )}
         <button type="button" className="text-button" onClick={() => setSignup(!signup)}>{signup ? 'Back to sign in' : 'Create agency account'}</button>
       </form>
-      <ol className="handoff-strip" aria-label="Client workflow">
-        {handoffSteps.map(([label, Icon], index) => <li key={label}>
-          <span className="handoff-step"><Icon size={16} aria-hidden="true" />{label}</span>
-          {index < handoffSteps.length - 1 && <ChevronRight className="handoff-arrow" size={14} aria-hidden="true" />}
-        </li>)}
-      </ol>
     </main>
   </div>
 }

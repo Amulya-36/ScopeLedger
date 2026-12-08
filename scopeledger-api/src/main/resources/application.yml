@@ -1,3 +1,8 @@
+server:
+  port: "${PORT:8080}"
+scopeledger:
+  cors:
+    allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:5173}"
 spring:
   datasource:
     url: "${DB_URL:jdbc:mysql://localhost:3306/scopeledger?serverTimezone=UTC}"

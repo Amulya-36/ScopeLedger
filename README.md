@@ -75,6 +75,8 @@ The tests use an in-memory H2 database in MySQL compatibility mode. They cover t
 | --- | --- |
 | `DB_URL` | `jdbc:mysql://localhost:3306/scopeledger?serverTimezone=UTC` |
 | `DB_USERNAME`, `DB_PASSWORD` | `scopeledger` for each local value |
+| `PORT` | `8080` |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173`. Use a comma-separated list of exact origins. |
 | `JWT_SECRET` | At least 32 UTF-8 bytes. The dev profile supplies a local-only default. |
 | `AGENCY_SIGNUP_ENABLED` | `true` in dev. Outside dev, set `true` for admin provisioning and disable it afterward. |
 | `AGENCY_NAME`, `AGENCY_GSTIN`, `AGENCY_STATE_CODE`, `AGENCY_ADDRESS` | Seller identity and place of business. State code defaults to `36`. |
@@ -86,3 +88,47 @@ The tests use an in-memory H2 database in MySQL compatibility mode. They cover t
 The agency workspace uses a single seller profile. Separate deployments are required for separate agencies. Invoices use India-local issue dates, a 14-day payment term, and a yearly database-backed counter. PDFs use the printable `INR` currency label. At 9 a.m. India time each day, unpaid invoices past their due date are marked overdue and a reminder is sent or logged.
 
 Dashboard revenue is paid taxable subtotal, receivables are outstanding invoice totals, and GST collected is the tax on paid invoices. Monthly collections use the payment month and outstanding balances use the invoice month. The GSTR-1 CSV contains invoice-level data for the selected issue month.
+
+## Deploy to Render, Vercel, and Aiven
+
+### Aiven MySQL
+
+Create an Aiven for MySQL service and select or create a database, such as `defaultdb`. In **Overview → Connection information**, copy the host, port, database name, username, and password. ScopeLedger needs a database user with permission to create and update its tables. Aiven supplies the connection values. Set the corresponding application variables on Render. [Aiven MySQL connection settings](https://aiven.io/docs/products/mysql/howto/connect-from-mysql-workbench)
+
+| Aiven value | Render variable or JDBC field |
+| --- | --- |
+| Host, port, database name | `DB_URL` host, port, and database path |
+| Username | `DB_USERNAME` |
+| Password | `DB_PASSWORD` |
+
+The JDBC template below requires TLS. To verify the database certificate and hostname as well, import the Aiven project CA into a Java truststore accessible to the container and use `sslMode=VERIFY_IDENTITY` with the Connector/J truststore properties. [Aiven TLS settings](https://aiven.io/docs/platform/concepts/tls-ssl-certificates) · [Connector/J server authentication](https://dev.mysql.com/doc/connector-j/en/connector-j-server-authentication.html)
+
+### Render API
+
+Create a **Web Service** with the **Docker** runtime. Set **Root Directory** to `scopeledger-api`, **Dockerfile Path** to `./Dockerfile`, **Docker Build Context Directory** to `.`, and **Health Check Path** to `/api/health`. Leave **Docker Command** empty. The application uses Render's supplied port and falls back to `8080` locally. [Render Docker setup](https://render.com/docs/docker) · [Render monorepo settings](https://render.com/docs/monorepo-support) · [Render port binding](https://render.com/docs/web-services#port-binding)
+
+| Render environment variable | Value |
+| --- | --- |
+| `PORT` | Render supplies this, normally `10000`. Leave it unset in the dashboard. |
+| `DB_URL` | `jdbc:mysql://<AIVEN_HOST>:<AIVEN_PORT>/<AIVEN_DATABASE>?sslMode=REQUIRED&serverTimezone=UTC` |
+| `DB_USERNAME` | Aiven database username |
+| `DB_PASSWORD` | Aiven database password |
+| `JWT_SECRET` | A generated random secret of at least 32 UTF-8 bytes |
+| `CORS_ALLOWED_ORIGINS` | `https://<VERCEL_PROJECT>.vercel.app`. Add custom domains or specific preview origins as comma-separated entries with no trailing slash. |
+| `SPRING_PROFILES_ACTIVE` | Leave unset to keep the development seeder disabled. |
+| `AGENCY_SIGNUP_ENABLED` | `false`. For an empty database, temporarily set `true` to create the first admin, then restore `false`. |
+| `AGENCY_NAME`, `AGENCY_GSTIN`, `AGENCY_STATE_CODE`, `AGENCY_ADDRESS` | Set the agency's seller identity and billing address. |
+| `AGENCY_GST_RATE` | Configured rate, with a default of `18.00`. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Optional. Leave the key blank to use the deterministic proposal generator. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_AUTH`, `SMTP_STARTTLS` | Optional. Use the mail provider's settings to send reminders. With no host the API logs reminders. |
+
+### Vercel frontend
+
+Set **Root Directory** to `scopeledger-web`, **Framework Preset** to **Vite**, **Install Command** to `npm ci`, **Build Command** to `npm run build`, and **Output Directory** to `dist`. The included `vercel.json` serves the SPA for direct visits to routes such as `/login`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+| Vercel environment variable | Value |
+| --- | --- |
+| `VITE_API_BASE_URL` | `https://<RENDER_SERVICE>.onrender.com`, with no trailing slash or `/api` suffix |
+| `VITE_SHOW_DEMO_CREDENTIALS` | `false` or unset for production |
+
+Set these variables for Production and redeploy after changing them. Add the deployed frontend origin to Render's CORS list and check `https://<RENDER_SERVICE>.onrender.com/api/health` before signing in through Vercel. [Vercel environment variables](https://vercel.com/docs/environment-variables)
