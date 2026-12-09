@@ -2,6 +2,9 @@
 
 ScopeLedger manages the external client lifecycle for IT service agencies in India. The React workspace supports client provisioning, AI-assisted proposals, milestone delivery, GST billing and reporting. The client portal supports proposal decisions, delivery tracking and invoice downloads.
 
+- [ScopeLedger web app on Vercel](https://scope-ledger-chi.vercel.app)
+- [ScopeLedger API on Render](https://scopeledger-api.onrender.com)
+
 ## Prerequisites
 
 - Java 17 or newer and Maven 3.9+
@@ -114,7 +117,7 @@ Create a **Web Service** with the **Docker** runtime. Set **Root Directory** to 
 | `DB_USERNAME` | Aiven database username |
 | `DB_PASSWORD` | Aiven database password |
 | `JWT_SECRET` | A generated random secret of at least 32 UTF-8 bytes |
-| `CORS_ALLOWED_ORIGINS` | `https://<VERCEL_PROJECT>.vercel.app`. Add custom domains or specific preview origins as comma-separated entries with no trailing slash. |
+| `CORS_ALLOWED_ORIGINS` | `https://scope-ledger-chi.vercel.app`. Add custom domains or specific preview origins as comma-separated entries with no trailing slash. |
 | `SPRING_PROFILES_ACTIVE` | Leave unset to keep the development seeder disabled. |
 | `AGENCY_SIGNUP_ENABLED` | `false`. For an empty database, temporarily set `true` to create the first admin, then restore `false`. |
 | `AGENCY_NAME`, `AGENCY_GSTIN`, `AGENCY_STATE_CODE`, `AGENCY_ADDRESS` | Set the agency's seller identity and billing address. |
@@ -128,7 +131,7 @@ Set **Root Directory** to `scopeledger-web`, **Framework Preset** to **Vite**, *
 
 | Vercel environment variable | Value |
 | --- | --- |
-| `VITE_API_BASE_URL` | `https://<RENDER_SERVICE>.onrender.com`, with no trailing slash or `/api` suffix |
+| `VITE_API_BASE_URL` | `https://scopeledger-api.onrender.com`, with no trailing slash or `/api` suffix |
 | `VITE_SHOW_DEMO_CREDENTIALS` | `false` or unset for production |
 
-Set these variables for Production and redeploy after changing them. Add the deployed frontend origin to Render's CORS list and check `https://<RENDER_SERVICE>.onrender.com/api/health` before signing in through Vercel. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+Set these variables for Production and redeploy after changing them. Add the deployed frontend origin to Render's CORS list and check the [API health endpoint](https://scopeledger-api.onrender.com/api/health) before signing in through Vercel. [Vercel environment variables](https://vercel.com/docs/environment-variables)
