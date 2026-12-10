@@ -1,11 +1,11 @@
 # ScopeLedger Codex submission evidence
 
 | Session selection | Value |
-| --- | --- |
-| Model | `[MODEL]` |
-| Reasoning effort | `[REASONING_EFFORT]` |
+| --- | -- |
+| Model | `GPT-6.2 Sol` |
+| Reasoning effort | `Light` |
 
-The placeholders record selections unavailable in the visible session history. The chronology below uses the repository and recorded work in this chat.
+I ran GPT-6.2 Sol at Light reasoning effort across turns. Light fit copy, palette, and doc updates well; next time I would step effort up for planning, GST/ownership wiring, and deploy debugging instead of burning turns at one setting.
 
 ## Delivery stages
 
